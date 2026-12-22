@@ -1,0 +1,46 @@
+name: Generar instalador
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-2022
+
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Instalar .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Ejecutar pruebas
+        run: dotnet run --project TrelloNotifier.Tests/TrelloNotifier.Tests.csproj
+
+      - name: Publicar aplicación
+        run: >
+          dotnet publish TrelloNotifier/TrelloNotifier.csproj
+          -c Release
+          -p:Platform=x64
+          -p:RuntimeIdentifier=win10-x64
+          -p:SelfContained=true
+          -p:WindowsAppSDKSelfContained=true
+          -o artifacts/publish/win-x64
+
+      - name: Generar instalador
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Guardar instalador
+        uses: actions/upload-artifact@v4
+        with:
+          name: Trello-Notifier-Setup
+          path: artifacts/installer/*.exe
+          if-no-files-found: error
