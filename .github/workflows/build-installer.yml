@@ -19,6 +19,12 @@ jobs:
         with:
           dotnet-version: '9.0.x'
 
+      - name: Seleccionar SDK de .NET 9
+        run: |
+          dotnet new globaljson --sdk-version 9.0.100 --roll-forward latestFeature
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet --version
+
       - name: Ejecutar pruebas
         run: dotnet run --project TrelloNotifier.Tests/TrelloNotifier.Tests.csproj
 
