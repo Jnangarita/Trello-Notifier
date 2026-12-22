@@ -22,6 +22,7 @@ La interfaz y la distribución del proyecto parten de la plantilla WinUI 3 de `c
 - Notificación local de prueba sin conectarse a Trello.
 - URL de API configurable para usar Postman Mock Server u otro servidor simulado.
 - Inicio automático con Windows opcional desde el instalador.
+- Área de notificación para mantener el monitor activo al minimizar o cerrar la ventana.
 - Logs locales estructurados con rotación automática para diagnóstico.
 
 ## Requisitos
@@ -95,6 +96,13 @@ Si aparece **Conexión correcta. El servidor devolvió 0 tarjeta(s) abierta(s).*
 4. Mantén la aplicación en ejecución para recibir los avisos. Por defecto consulta Trello cada **5 minutos**.
 
 La aplicación avisa de tarjetas próximas a vencer y, opcionalmente, de vencidas pendientes; no replica las notificaciones de comentarios o menciones de Trello.
+
+Al minimizar o cerrar la ventana con la X, Trello Notifier permanece activo
+en el área de notificación de Windows y continúa comprobando los vencimientos.
+Haz doble clic en su icono para recuperar la ventana. El menú del clic derecho
+incluye **Abrir Trello Notifier** y **Salir**. Usa **Salir** para detener el
+monitor y cerrar completamente la aplicación. Windows puede colocar el icono
+en el menú de iconos ocultos junto al reloj.
 
 Referencia: [documentación oficial de autorización de Trello](https://developer.atlassian.com/cloud/trello/guides/rest-api/authorization/).
 

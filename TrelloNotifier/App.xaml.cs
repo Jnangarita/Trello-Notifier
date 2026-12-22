@@ -11,7 +11,8 @@ namespace TrelloNotifier;
 
 public partial class App : Application
 {
-    private Window? _mainWindow;
+    private MainWindow? _mainWindow;
+    private TrayIconService? _trayIcon;
     private readonly IDisposable _sessionContext;
     private bool _closing;
     private bool _closed;
@@ -54,6 +55,17 @@ Powered by .NET {RuntimeVersion} | WinUI 3 | Serilog
     {
         _mainWindow = new MainWindow();
         _mainWindow.AppWindow.Closing += OnWindowClosing;
+        _mainWindow.AppWindow.Changed += OnWindowChanged;
+        try
+        {
+            _trayIcon = new TrayIconService(
+                () => _mainWindow.DispatcherQueue.TryEnqueue(ShowMainWindow),
+                () => _mainWindow.DispatcherQueue.TryEnqueue(() => _ = ExitAsync()));
+        }
+        catch (Exception ex)
+        {
+            AppLog.WriteFailure("InitializeTrayIcon", ex);
+        }
 
         AppActivationArguments activationArgs = AppInstance.GetCurrent().GetActivatedEventArgs();
         if (activationArgs.Kind == ExtendedActivationKind.AppNotification &&
@@ -64,6 +76,11 @@ Powered by .NET {RuntimeVersion} | WinUI 3 | Serilog
 
         _mainWindow.Activate();
         AppServices.Monitor.Start();
+        if (_trayIcon is null)
+        {
+            MainPage.Current?.ShowMessage("No se pudo iniciar el icono de la bandeja. Al cerrar la ventana se cerrará la aplicación.",
+                Microsoft.UI.Xaml.Controls.InfoBarSeverity.Warning);
+        }
         if (AppLog.HasWriteFailure)
         {
             MainPage.Current?.ShowMessage("No se pudieron iniciar los logs. Revisa los permisos y el espacio disponible.",
@@ -71,10 +88,43 @@ Powered by .NET {RuntimeVersion} | WinUI 3 | Serilog
         }
     }
 
-    private async void OnWindowClosing(AppWindow sender, AppWindowClosingEventArgs args)
+    private void OnWindowChanged(AppWindow sender, AppWindowChangedEventArgs args)
+    {
+        if (!_closing && _trayIcon is not null && args.DidPresenterChange &&
+            sender.IsVisible && sender.Presenter is OverlappedPresenter presenter &&
+            presenter.State == OverlappedPresenterState.Minimized)
+        {
+            sender.Hide();
+        }
+    }
+
+    private void ShowMainWindow()
+    {
+        if (_closing || _mainWindow is null) return;
+        AppWindow window = _mainWindow.AppWindow;
+        window.Show();
+        if (window.Presenter is OverlappedPresenter presenter &&
+            presenter.State == OverlappedPresenterState.Minimized)
+        {
+            presenter.Restore();
+        }
+        _mainWindow.Activate();
+    }
+
+    private void OnWindowClosing(AppWindow sender, AppWindowClosingEventArgs args)
     {
         if (_closed) return;
         args.Cancel = true;
+        if (_trayIcon is not null && !_closing)
+        {
+            sender.Hide();
+            return;
+        }
+        _ = ExitAsync();
+    }
+
+    private async Task ExitAsync()
+    {
         if (_closing) return;
         _closing = true;
         try
@@ -87,6 +137,18 @@ Powered by .NET {RuntimeVersion} | WinUI 3 | Serilog
         }
         finally
         {
+            try
+            {
+                _trayIcon?.Dispose();
+            }
+            catch (Exception ex)
+            {
+                AppLog.WriteFailure("CloseTrayIcon", ex);
+            }
+            finally
+            {
+                _trayIcon = null;
+            }
             CloseServicesAndLog();
             _mainWindow?.Close();
         }

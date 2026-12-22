@@ -20,7 +20,9 @@ La API base puede cambiarse para utilizar un servidor simulado sin credenciales.
 ## Mapa de responsabilidades
 Las páginas usan code-behind, no un framework MVVM. `AppServices` construye
 instancias compartidas de servicios concretos. `App` inicia el monitor y gestiona
-activación/cierre. `MainPage` proporciona navegación, tema e InfoBar.
+activación/cierre. `TrayIconService` proporciona el icono y el menú de la bandeja.
+Minimizar o cerrar oculta la ventana y mantiene el monitor activo; Salir lo detiene.
+`MainPage` proporciona navegación, tema e InfoBar.
 `DashboardPage` es la página inicial Dashboard; consulta clima de Open-Meteo
 mediante `WeatherClient` compartido, solo al entrar o actualizar. Usa coordenadas
 de entorno (Barranquilla por defecto), caché en memoria de una hora y fallback discreto
